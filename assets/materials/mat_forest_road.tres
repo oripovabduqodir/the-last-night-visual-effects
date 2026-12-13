@@ -1,0 +1,25 @@
+[gd_resource type="StandardMaterial3D" load_steps=4 format=3]
+
+[sub_resource type="Gradient" id="RoadGrad_001"]
+colors = PackedColorArray(0.042, 0.041, 0.039, 1, 0.088, 0.083, 0.075, 1)
+
+[sub_resource type="FastNoiseLite" id="RoadNoise_001"]
+noise_type = 2
+seed = 77
+frequency = 0.065
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="RoadTex_001"]
+width = 256
+height = 256
+noise = SubResource("RoadNoise_001")
+color_ramp = SubResource("RoadGrad_001")
+seamless = true
+
+[resource]
+albedo_color = Color(0.95, 0.95, 0.95, 1)
+albedo_texture = SubResource("RoadTex_001")
+uv1_scale = Vector3(2, 42, 1)
+roughness = 0.96
+metallic = 0.0
+metallic_specular = 0.04

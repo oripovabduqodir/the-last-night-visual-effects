@@ -1,0 +1,16 @@
+# Godot 4+ generated caches & user files
+.godot/
+/android/
+*.tmp
+*.bak
+*.log
+Thumbs.db
+.DS_Store
+*.env
+*credentials*
+*secret*
+
+# Graphify local caches
+graphify-out/
+.graphify/
+.graphifyrc.local

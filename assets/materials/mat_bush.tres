@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://forest_mat_bush"]
+
+[resource]
+albedo_color = Color(0.05, 0.08, 0.04, 1)
+roughness = 0.9
+metallic = 0.0
+metallic_specular = 0.05
+cull_mode = 2

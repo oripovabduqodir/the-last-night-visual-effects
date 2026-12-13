@@ -1,0 +1,122 @@
+; THE LAST NIGHT — Siniq McLaren MP4-12C
+; Yo'l chetida to'xtab qolgan mashina
+; broken_car.gd skripti: faralar miltillashi, dvigatel tutuni, kolliziya,
+; haydovchi eshigining ochilishi/yopilishi
+; Godot 4.7 — Forward Plus + Jolt Physics
+
+[gd_scene load_steps=4 format=3 uid="uid://broken_car_001"]
+
+[ext_resource type="Script"      path="res://scripts/broken_car.gd"            id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/models/mclaren_mp4_rigged.glb" id="2_car_glb"]
+
+; ── Mashina tanasi uchun to'rtburchak kolliziya shakli ──────────────────────
+; McLaren MP4-12C o'lchamlari (model 0.9 ga kichraytirilgan):
+;   Uzunlik: ~4.51m | Kenglik: ~1.88m | Balandlik: ~1.26m
+[sub_resource type="BoxShape3D" id="CarBodyShape"]
+size = Vector3(1.88, 1.30, 4.52)
+
+; ════════════════════════════════════════════════════════════════════════════
+; SCENE TREE
+; ════════════════════════════════════════════════════════════════════════════
+
+; DRV-1: ildiz endi CharacterBody3D — haydash fizikasi uchun.
+; CharacterBody3D Node3D'ning avlodi, shuning uchun barcha mavjud API
+; (global_position, global_transform, to_global, ...) o'zgarishsiz ishlaydi.
+[node name="BrokenCar" type="CharacterBody3D"]
+collision_layer = 1
+collision_mask = 1
+script = ExtResource("1_script")
+
+; ── GLB modeli ──────────────────────────────────────────────────────────────
+; Model metr o'lchamida, lekin ~10% katta — 0.9 koeffitsiyent bilan haqiqiy
+; o'lchamga keltiriladi (g'ildirak bazasi 2.96m -> 2.66m).
+; Model oldi +Z, chap tomoni +X; loyihada esa oldi -Z, haydovchi -X bo'lishi
+; kerak — shuning uchun Y o'qi atrofida 180° buriladi.
+; y = -0.003 — shinalar pastki nuqtasini yerga (y = 0) qo'yadi.
+[node name="CarModel" parent="." instance=ExtResource("2_car_glb")]
+transform = Transform3D(-0.9, 0, 0,  0, 0.9, 0,  0, 0, -0.9,  0, -0.003, 0)
+
+; ── Fizika kolliziyasi ──────────────────────────────────────────────────────
+; DRV-1: kolliziya shakli endi ildiz CharacterBody3D'ning bevosita bolasi.
+; StaticBody3D olib tashlandi — ildiz o'zi kolliziyani ta'minlaydi.
+[node name="CarCollision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0,  0, 1, 0,  0, 0, 1,  0, 0.655, -0.18)
+shape = SubResource("CarBodyShape")
+
+; ── Yorug'lik guruhi ─────────────────────────────────────────────────────────
+[node name="Lights" type="Node3D" parent="."]
+
+; Chap faral (old chap tomonda, oldinga -Z ga qaraydi)
+[node name="HeadlightL" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.60, 0.713, -2.28)
+light_color = Color(0.95, 0.90, 0.75, 1)
+light_energy = 2.5
+omni_range = 16.0
+shadow_enabled = true
+shadow_bias = 0.03
+
+; O'ng faral (old o'ng tomonda)
+[node name="HeadlightR" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.60, 0.713, -2.28)
+light_color = Color(0.95, 0.90, 0.75, 1)
+light_energy = 2.5
+omni_range = 16.0
+shadow_enabled = true
+shadow_bias = 0.03
+
+; Salon ichki chiroq (zaif ko'kish nur — o'tirganda salon ko'rinadi)
+[node name="InteriorLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 1.013, -0.30)
+light_color = Color(0.60, 0.70, 0.90, 1)
+light_energy = 0.55
+omni_range = 1.9
+shadow_enabled = false
+
+; ── Tutun effektlari (dvigatel bo'limi — orqa panel ustidan) ────────────────
+[node name="Effects" type="Node3D" parent="."]
+
+[node name="SmokeL" type="GPUParticles3D" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.28, 0.913, 1.55)
+emitting = true
+amount = 16
+lifetime = 2.5
+
+[node name="SmokeR" type="GPUParticles3D" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, 0.913, 1.55)
+emitting = true
+amount = 16
+lifetime = 2.5
+
+; ── Audio (dvigatel va radio) ────────────────────────────────────────────────
+[node name="Audio" type="Node3D" parent="."]
+
+[node name="EngineAudio" type="AudioStreamPlayer3D" parent="Audio"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.763, 1.10)
+unit_size = 4.0
+max_distance = 20.0
+volume_db = -18.0
+
+[node name="RadioAudio" type="AudioStreamPlayer3D" parent="Audio"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.10, 0.813, -0.40)
+unit_size = 2.0
+max_distance = 8.0
+volume_db = -24.0
+
+; ── Markerlar ────────────────────────────────────────────────────────────────
+[node name="PlayerExitPoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 0.5, 0.0)
+
+; ── Haydovchi eshigi / o'rindiq / chiqish nuqtalari ─────────────────────────
+; Mashina oldi -Z yo'nalishiga qaraydi, haydovchi tomoni esa -X (yo'l tomoni).
+; Eshik tutqichi — eshikning orqa chetida, tashqi tomonda.
+[node name="DriverDoor" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.98, 0.933, -0.10)
+
+; Player ildizi o'tiradigan nuqta (kamera balandligi skriptda sozlanadi)
+; Rulda old tomoni: modelda +X, 180° burilgandan keyin -X -> -0.30
+[node name="DriverSeat" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.30, 0.0, 0.10)
+
+; Haydovchi eshigidan tashqaridagi xavfsiz chiqish nuqtasi
+[node name="DriverExit" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.80, 0.05, -0.30)

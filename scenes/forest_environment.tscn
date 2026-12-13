@@ -1,0 +1,194 @@
+; THE LAST NIGHT — Forest Environment Scene
+; Godot 4.x Forward Plus
+; Main asset: uncanny_forest.glb (foggy forest road, embedded textures)
+; Includes: Player (CharacterBody3D first-person walking controller) + Invisible Boundaries
+
+[gd_scene load_steps=16 format=3 uid="uid://forest_env_001"]
+
+[ext_resource type="PackedScene" path="res://assets/models/uncanny_forest.glb" id="1_forest_glb"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/abandoned_house_v2.tscn" id="3_house"]
+[ext_resource type="PackedScene" path="res://scenes/broken_car.tscn" id="4_car"]
+[ext_resource type="Material" path="res://assets/materials/mat_forest_floor.tres" id="5_floor_mat"]
+[ext_resource type="Material" path="res://assets/materials/mat_forest_road.tres" id="6_road_mat"]
+[ext_resource type="Script" path="res://scripts/forest_corridor.gd" id="7_corridor"]
+[ext_resource type="Script" path="res://scripts/prologue_controller.gd" id="8_prologue"]
+[ext_resource type="PackedScene" path="res://scenes/car_b.tscn" id="9_car_b"]
+
+; ── World Environment ──────────────────────────────────────────────────────
+[sub_resource type="Environment" id="Env_001"]
+background_mode = 1
+background_color = Color(0.05, 0.07, 0.12, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.28, 0.36, 0.55, 1)
+ambient_light_energy = 3.5
+glow_enabled = true
+glow_intensity = 0.25
+glow_bloom = 0.04
+glow_blend_mode = 0
+glow_hdr_threshold = 1.2
+glow_hdr_scale = 2.0
+fog_enabled = true
+fog_light_color = Color(0.12, 0.15, 0.22, 1)
+fog_light_energy = 0.3
+fog_sun_scatter = 0.02
+fog_density = 0.003
+fog_sky_affect = 0.2
+volumetric_fog_enabled = false
+tonemap_mode = 2
+tonemap_exposure = 1.1
+tonemap_white = 4.0
+adjustment_enabled = true
+adjustment_brightness = 1.05
+adjustment_contrast = 1.05
+adjustment_saturation = 0.85
+
+; ── Physics ground & boundary wall shapes ──────────────────────────────────
+[sub_resource type="BoxShape3D" id="PhysicsGround"]
+size = Vector3(600, 0.4, 600)
+
+[sub_resource type="BoxShape3D" id="WallShape_Z"]
+size = Vector3(200, 30, 2)
+
+[sub_resource type="BoxShape3D" id="WallShape_X"]
+size = Vector3(2, 30, 400)
+
+; ── Ko'rinadigan yer va yo'l mesh'lari ─────────────────────────────────────
+[sub_resource type="PlaneMesh" id="GroundPlaneMesh"]
+size = Vector2(1000, 1000)
+
+[sub_resource type="BoxMesh" id="RoadMesh"]
+size = Vector3(6.4, 0.05, 380)
+
+[sub_resource type="BoxShape3D" id="PrologueTriggerShape"]
+size = Vector3(9, 3, 3)
+
+; ══════════════════════════════════════════════════════════════════════════════
+; SCENE TREE
+; ══════════════════════════════════════════════════════════════════════════════
+
+[node name="ForestEnvironment" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_001")
+
+; ── Moon & Sky Lighting ────────────────────────────────────────────────────
+[node name="MoonLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.906, -0.299, 0.299, 0.0, 0.707, 0.707, -0.423, -0.641, 0.641, 0, 40, 0)
+light_color = Color(0.65, 0.75, 1.00, 1)
+light_energy = 3.0
+light_indirect_energy = 1.5
+shadow_enabled = true
+shadow_bias = 0.04
+directional_shadow_mode = 2
+directional_shadow_max_distance = 200.0
+directional_shadow_split_1 = 0.08
+directional_shadow_split_2 = 0.28
+directional_shadow_split_3 = 0.60
+directional_shadow_fade_start = 0.85
+
+[node name="SkyFill" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 30, 0)
+light_color = Color(0.50, 0.65, 1.00, 1)
+light_energy = 1.5
+shadow_enabled = false
+
+; ── Forest GLB Model ───────────────────────────────────────────────────────
+[node name="UncannyForest" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="ForestModel" parent="UncannyForest" instance=ExtResource("1_forest_glb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+; ── ENV-1: Real 3D o'rmon koridori + CRASH-1 to'qnashuv daraxti ─────────────
+[node name="ForestCorridor" type="Node3D" parent="."]
+script = ExtResource("7_corridor")
+
+[node name="CrashTargetArea" type="Marker3D" parent="ForestCorridor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0.0, -34.0)
+
+; ── Physics floor (prevents falling through) ───────────────────────────────
+[node name="PhysicsFloor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PhysicsFloor"]
+shape = SubResource("PhysicsGround")
+
+; ── Ko'rinadigan o'rmon yeri (panorama sferasi ostidagi bo'shliqni yopadi) ──
+[node name="Ground" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.005, 0)
+cast_shadow = 0
+mesh = SubResource("GroundPlaneMesh")
+material_override = ExtResource("5_floor_mat")
+
+; ── Siniq mashina turadigan tuproq yo'l ─────────────────────────────────────
+; Yo'l markazi X = -1 (o'yinchi yo'lning o'ng tomonida turadi)
+[node name="Road" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, -0.025, 0)
+cast_shadow = 0
+mesh = SubResource("RoadMesh")
+material_override = ExtResource("6_road_mat")
+
+; ── Invisible Boundary Walls (Keeps player on the road & inside the forest) ──
+[node name="InvisibleWalls" type="StaticBody3D" parent="."]
+
+[node name="WallFront" type="CollisionShape3D" parent="InvisibleWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 15, -180)
+shape = SubResource("WallShape_Z")
+
+[node name="WallBack" type="CollisionShape3D" parent="InvisibleWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 15, 180)
+shape = SubResource("WallShape_Z")
+
+[node name="WallLeft" type="CollisionShape3D" parent="InvisibleWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70, 15, 0)
+shape = SubResource("WallShape_X")
+
+[node name="WallRight" type="CollisionShape3D" parent="InvisibleWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 15, 0)
+shape = SubResource("WallShape_X")
+
+; ── Siniq Nissan Skyline GT-R (yo'l chetida, o'yinchidan 5m oldinda) ─────────
+; Mashina yo'lning o'ng chetida, biroz qiya holda to'xtagan
+; Rotation Y = 12°
+[node name="BrokenCar" parent="." instance=ExtResource("4_car")]
+transform = Transform3D(0.978, 0, 0.208,  0, 1, 0,  -0.208, 0, 0.978,  2.2, -0.025, -10.0)
+
+; ── CAR-3: Qochish mashinasi Car B (HouseYardCarBPad, kalit bilan qulflangan) ──
+[node name="CarB" parent="." instance=ExtResource("9_car_b")]
+transform = Transform3D(0.965926, 0, -0.258819, 0, 1, 0, 0.258819, 0, 0.965926, 11.8, 0.0, -19.8)
+
+; ── Tashlandiq uy V2 (HOUSE-2 modular 9-area replacement, legacy scenes/abandoned_house.tscn preserved) ──
+; Front Porch Steps world: ~(14.6, 0.0, -24.4) | Reserved Car B Yard: ~(11.8, 0.0, -19.5) | Back Steps: ~(32.1, 0.0, -18.5)
+[node name="AbandonedHouse" parent="." instance=ExtResource("3_house")]
+transform = Transform3D(0.259, 0, -0.966, 0, 1, 0, 0.966, 0, 0.259, 31.5, 0, -35.5)
+
+; ── Avtomobil to'xtagan joy belgisi ─────────────────────────────────────────
+[node name="BrokenCarArea" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0.5, -10.0)
+
+; ── O'yinchi avtomobildan chiqqandan keyingi joy ────────────────────────────
+[node name="PlayerExitPoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.5, -5.0)
+
+; ── First-Person Player Controller (yo'lda, mashinaning orqasida turadi) ────
+; O'yinchi to'g'ri yo'lga va oldinda turgan mashinaga qarab boshlaydi
+[node name="Player" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.5, -5.0)
+
+; ── PROLOGUE-1: F5 boshlanish holati, qora fade-in va CRASH-1 trigger hududi ──
+[node name="PrologueController" type="Node3D" parent="."]
+script = ExtResource("8_prologue")
+
+[node name="PrologueCarSpawn" type="Marker3D" parent="PrologueController"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0, 0.0, 48.0)
+
+[node name="PrologueIncidentTrigger" type="Area3D" parent="PrologueController"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0, 1.0, -16.0)
+collision_layer = 0
+collision_mask = 1
+monitoring = true
+monitorable = false
+
+[node name="TriggerCollision" type="CollisionShape3D" parent="PrologueController/PrologueIncidentTrigger"]
+shape = SubResource("PrologueTriggerShape")
